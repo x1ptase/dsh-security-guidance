@@ -90,7 +90,7 @@ Output gồm `findings`, `summary` (đếm theo `critical`/`high`/`medium`/`low`
 ```
 
 <details>
-<summary><b>8 rule hiện có</b> (nguồn: <a href="scanner.js">scanner.js</a>)</summary>
+<summary><b>16 rule hiện có</b> (nguồn: <a href="scanner.js">scanner.js</a>)</summary>
 
 | Rule ID | Severity | Dấu hiệu |
 | --- | --- | --- |
@@ -102,8 +102,18 @@ Output gồm `findings`, `summary` (đếm theo `critical`/`high`/`medium`/`low`
 | `sql.interpolation` | high | SQL được nối/nội suy chuỗi. |
 | `xss.html-injection` | high | `innerHTML`, `outerHTML`, `dangerouslySetInnerHTML`. |
 | `path.traversal` | high | Đường dẫn file có thể bị input không tin cậy ảnh hưởng. |
+| `crypto.weak-hash` | medium | Hash yếu: `md5`, `sha1` (`hashlib`, `createHash`, `MessageDigest`). |
+| `random.insecure` | medium | `Math.random`, `random.randint`... dùng cho token, secret, session, nonce. |
+| `tls.verification-disabled` | medium | Tắt kiểm tra chứng chỉ: `verify=False`, `rejectUnauthorized: false`, `InsecureSkipVerify: true`. |
+| `cors.wildcard` | medium | CORS cho mọi origin (`*`). |
+| `cookie.insecure-flags` | low | Cookie đặt `httpOnly`/`secure` bằng `false`. |
+| `todo.security` | low | `TODO`/`FIXME`/`HACK` liên quan đến bảo mật. |
+| `debug.enabled` | info | `debug = True`. |
+| `log.sensitive` | info | Câu lệnh log có chứa `password`, `secret`, `token`, `api_key`. |
 
 </details>
+
+Mức độ: `critical` (phá hủy dữ liệu), `high` (dễ thành lỗ hổng khi input bị kiểm soát), `medium` (rủi ro tùy ngữ cảnh), `low` (nên theo dõi), `info` (tham khảo). Ưu tiên xử lý từ `critical` xuống.
 
 ## `security_prioritize_files`
 

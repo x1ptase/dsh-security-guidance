@@ -4,7 +4,7 @@
 
 - Bundle: `@local/dsh-security-guidance`; Host tool: `security_guidance_scan` và `security_prioritize_files` (xem mục "Phạm vi bổ sung").
 - `security_guidance_scan`: chỉ quét code hoặc unified diff do người gọi truyền vào; không truy cập file, mạng, không cài đặt, không xuất bản, không thực thi code và không ghi dữ liệu.
-- Các rule pattern của MVP gồm: giá trị giống secret được hardcode, thực thi code động, gọi/nội suy lệnh shell, nội suy SQL, chèn HTML, path traversal và lệnh shell phá hủy. Phần phát hiện gọi shell cố ý chỉ mang tính heuristic, không phải bộ phát hiện command injection đầy đủ.
+- Các rule pattern gồm (8 rule `critical`/`high` của MVP, sau đó bổ sung 8 rule `medium`/`low`/`info`, xem README): giá trị giống secret được hardcode, thực thi code động, gọi/nội suy lệnh shell, nội suy SQL, chèn HTML, path traversal và lệnh shell phá hủy. Phần phát hiện gọi shell cố ý chỉ mang tính heuristic, không phải bộ phát hiện command injection đầy đủ.
 - Input giới hạn 200.000 ký tự. Chế độ diff chỉ xét các dòng được thêm. Mỗi finding gồm rule id, severity, title, message, dòng/cột trong input, snippet đã che và hướng khắc phục.
 - Đây không phải SAST/AST đầy đủ, không quét dependency/CVE, không xác thực secret và không tự động sửa code.
 
@@ -21,7 +21,7 @@
 
 ## Bằng chứng nghiệm thu
 
-- `node --test`: 19 test pass, 0 lỗi.
-- Test cho `security_guidance_scan` bao phủ: các match tiêu biểu, dòng thêm trong diff, input sạch, validation và việc che snippet.
+- `node --test`: 23 test pass, 0 lỗi.
+- Test cho `security_guidance_scan` bao phủ: các match tiêu biểu, từng rule `medium`/`low`/`info` (kèm trường hợp code an toàn không bị báo nhầm), dòng thêm trong diff, input sạch, validation và việc che snippet.
 - Test cho `security_prioritize_files` bao phủ: bốn tầng chấm điểm trên thư mục đa ngôn ngữ, thư mục bị bỏ qua, đuôi file lạ, symlink trỏ ra ngoài `root`, bộ lọc ngôn ngữ/đuôi file, tool ngoài không có hoặc lỗi (tầng 4 chỉ được kiểm chứng bằng tool giả; chưa cài analyzer thật) và profile ngôn ngữ bổ sung chỉ gồm dữ liệu.
 - Chưa kiểm chứng việc đăng ký ở runtime vì chưa kiểm tra tool trên Host thật hay cài đặt. Không coi các tool adapter là đã được chứng minh ở runtime cho đến khi hoàn tất bước kiểm tra đó.

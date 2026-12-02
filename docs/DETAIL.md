@@ -28,7 +28,7 @@ Nhận một chuỗi code hoặc unified diff và trả về các cảnh báo pa
 - `summary`: số finding theo `critical`, `high`, `medium`, `low`, `info` và `total`.
 - `scanned`: mode, filename/language (nếu có) và số dòng thực sự đã quét.
 
-Rule hiện có: secret hardcode, thực thi code động, gọi/nội suy lệnh shell, nội suy SQL, chèn HTML, path traversal và lệnh shell phá hủy. Xem README để biết danh sách rule và ví dụ.
+16 rule theo 4 mức: `critical` (lệnh shell phá hủy), `high` (secret hardcode, thực thi code động, gọi/nội suy shell, nội suy SQL, chèn HTML, path traversal), `medium` (hash yếu, random không an toàn, tắt kiểm tra TLS, CORS `*`), `low` (cookie thiếu cờ bảo vệ, TODO bảo mật), `info` (bật debug, log giá trị nhạy cảm). Xem README để biết danh sách rule và ví dụ.
 
 ### Giới hạn
 
