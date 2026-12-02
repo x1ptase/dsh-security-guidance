@@ -1,1 +1,1 @@
-{"meta":{"title":"Security guidance","description":"Scans caller-provided code or unified diffs for common security patterns without reading files or using the network.","detail":"docs/DETAIL.md"}}
+{"meta":{"title":"Security guidance","description":"Scans caller-provided code or unified diffs for common security patterns, and ranks a project's files by security relevance so only the most important ones need a deep scan.","detail":"docs/DETAIL.md"}}

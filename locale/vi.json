@@ -1,1 +1,1 @@
-{"meta":{"title":"Hướng dẫn bảo mật","description":"Quét code hoặc unified diff được truyền vào để tìm các mẫu rủi ro phổ biến, không đọc file và không dùng mạng.","detail":"docs/DETAIL.md"}}
+{"meta":{"title":"Hướng dẫn bảo mật","description":"Quét code hoặc unified diff được truyền vào để tìm các mẫu rủi ro phổ biến, và xếp hạng file của project theo mức độ nhạy cảm để chỉ cần quét sâu các file quan trọng.","detail":"docs/DETAIL.md"}}

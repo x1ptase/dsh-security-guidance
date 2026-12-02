@@ -1,17 +1,59 @@
 # Security guidance
 
-`security_guidance_scan` nhận một chuỗi code hoặc unified diff và trả về các cảnh báo pattern-based có vị trí, mức độ và hướng khắc phục.
+Plugin có hai tool, đều dựa trên pattern/regex (không phải SAST):
 
-## Giới hạn của `security_guidance_scan`
+| Tool | Làm gì | Đọc file? |
+| --- | --- | :---: |
+| `security_guidance_scan` | Quét code hoặc unified diff được truyền vào, trả về cảnh báo có vị trí, mức độ và hướng khắc phục. | Không |
+| `security_prioritize_files` | Xếp hạng file của một project theo mức độ nhạy cảm để chỉ quét sâu top N file. | Có, chỉ đọc |
+
+Cách kết hợp: xếp hạng bằng `security_prioritize_files`, rồi quét từng file trong top N bằng `security_guidance_scan`. Xem README để có prompt mẫu.
+
+## 1. `security_guidance_scan`
+
+Nhận một chuỗi code hoặc unified diff và trả về các cảnh báo pattern-based có vị trí, mức độ và hướng khắc phục.
+
+### Input
+
+| Tham số | Bắt buộc | Ý nghĩa |
+| --- | :---: | --- |
+| `content` | Có | Code hoặc unified diff cần quét (tối đa 200.000 ký tự). |
+| `filename` | Không | Nhãn hiển thị trong kết quả; plugin không mở file này. |
+| `language` | Không | Nhãn ngôn ngữ, ví dụ `javascript`, `python`. |
+| `mode` | Không | `code` (mặc định) hoặc `diff` (chỉ quét dòng thêm vào). |
+
+### Output
+
+- `findings`: mỗi finding gồm `rule_id`, `severity`, `title`, `message`, `location` (dòng/cột), `snippet` đã che chuỗi trong dấu nháy và `remediation`.
+- `summary`: số finding theo `critical`, `high`, `medium`, `low`, `info` và `total`.
+- `scanned`: mode, filename/language (nếu có) và số dòng thực sự đã quét.
+
+Rule hiện có: secret hardcode, thực thi code động, gọi/nội suy lệnh shell, nội suy SQL, chèn HTML, path traversal và lệnh shell phá hủy. Xem README để biết danh sách rule và ví dụ.
+
+### Giới hạn
 
 - Chỉ quét `content` được truyền trực tiếp; không mở đường dẫn, đọc workspace, gọi mạng hay thực thi code.
 - Với `mode: diff`, chỉ các dòng bắt đầu bằng `+` (không phải `+++`) được phân tích.
 - Đây không phải SAST/AST, dependency scanner hay secret verifier; kết quả cần được review bởi người.
 - Mẫu shell execution/injection là heuristic; có thể bỏ sót hoặc báo nhầm.
 
-## `security_prioritize_files`
+## 2. `security_prioritize_files`
 
 Nhận thư mục `root` và xếp hạng các file theo mức độ nhạy cảm về bảo mật để bạn chỉ quét sâu top N file (mặc định 20). Chấm điểm theo 4 tầng: tên đường dẫn, nội dung (`sensitive_patterns`), điểm vào request (`entrypoint_patterns`) và kết quả tool ngoài. Mọi thứ đặc thù ngôn ngữ nằm trong language profile ở `profiles.js`. Xem README để biết tham số, ví dụ output và cách thêm ngôn ngữ.
+
+### Input
+
+| Tham số | Bắt buộc | Ý nghĩa |
+| --- | :---: | --- |
+| `root` | Có | Thư mục project cần xếp hạng. |
+| `top_n` | Không | Số file trả về (1–500), mặc định `20`. |
+| `languages` | Không | Ngôn ngữ cần xét; mặc định tự phát hiện theo đuôi file. |
+| `extensions` | Không | Ghi đè danh sách đuôi file cần xét. |
+
+### Output
+
+- `files`: danh sách file đã xếp hạng, mỗi file gồm `path`, `language`, `score` và `reasons` (ví dụ `path:auth`, `content:subprocess x3`, `entrypoint:@router.post`).
+- `summary`: ngôn ngữ phát hiện, số file bị bỏ qua theo từng lý do, đuôi file lạ và các tool tầng 4 không khả dụng.
 
 ### Giới hạn
 

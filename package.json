@@ -2,8 +2,9 @@
   "name": "@local/dsh-security-guidance",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
-  "description": "Pattern-based security guidance for code and diffs.",
+  "description": "Pattern-based security guidance for code and diffs, plus file prioritization for projects.",
   "exports": {
     ".": "./index.js",
     "./scanner": "./scanner.js",
@@ -13,6 +14,6 @@
     "./icon": "./icon.svg"
   },
   "scripts": { "test": "node --test" },
-  "files": ["index.js", "scanner.js", "prioritize.js", "profiles.js", "cordis.patch.yml", "locale", "docs", "icon.svg", "tests", "acceptance.json", "creator.manifest.json"],
+  "files": ["LICENSE", "index.js", "scanner.js", "prioritize.js", "profiles.js", "cordis.patch.yml", "locale", "docs", "icon.svg", "tests", "acceptance.json", "creator.manifest.json"],
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
 }
