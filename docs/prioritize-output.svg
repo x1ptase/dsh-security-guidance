@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="t d">
+  <title id="t">Ví dụ kết quả xếp hạng file</title>
+  <desc id="d">Cửa sổ terminal hiển thị 5 file xếp hạng cao nhất trên thư mục mẫu Python, JavaScript và Go, kèm lý do chấm điểm.</desc>
+  <rect width="1200" height="420" rx="12" fill="#04080a"/>
+  <rect x="1" y="1" width="1198" height="418" rx="12" fill="none" stroke="#00ff9c" stroke-opacity=".4"/>
+  <path d="M1 12a11 11 0 0 1 11-11h1176a11 11 0 0 1 11 11v32H1z" fill="#0b1712"/>
+  <circle cx="30" cy="23" r="7" fill="#ff5f56"/><circle cx="54" cy="23" r="7" fill="#ffbd2e"/><circle cx="78" cy="23" r="7" fill="#27c93f"/>
+  <g font-family="'SF Mono','JetBrains Mono',Menlo,Consolas,'Courier New',monospace" font-size="16">
+    <text x="600" y="29" fill="#7dd3a8" text-anchor="middle" font-size="14">security_prioritize_files — top 5</text>
+    <text x="30" y="82" fill="#00ff9c" font-size="17">$ security_prioritize_files {"root": "./demo", "top_n": 5}</text>
+    <text x="30" y="122" fill="#6b8f7e">#</text><text x="70" y="122" fill="#6b8f7e">SCORE</text><text x="130" y="122" fill="#6b8f7e">PATH</text><text x="310" y="122" fill="#6b8f7e">LANG</text><text x="440" y="122" fill="#6b8f7e">REASONS</text>
+    <text x="30" y="160" fill="#ff2e63">1</text><text x="70" y="160" fill="#ff2e63" font-weight="700">38</text><text x="130" y="160" fill="#c7f9e1">app/auth.py</text><text x="310" y="160" fill="#8fb9a3">python</text><text x="440" y="160" fill="#c7f9e1">path:auth · content:subprocess x3 · content:os.system</text>
+    <text x="30" y="194" fill="#ff2e63">2</text><text x="70" y="194" fill="#ff2e63" font-weight="700">34</text><text x="130" y="194" fill="#c7f9e1">src/auth.js</text><text x="310" y="194" fill="#8fb9a3">javascript</text><text x="440" y="194" fill="#c7f9e1">path:auth · content:child_process · content:execSync x2</text>
+    <text x="30" y="228" fill="#ffbd2e">3</text><text x="70" y="228" fill="#ffbd2e" font-weight="700">26</text><text x="130" y="228" fill="#c7f9e1">cmd/auth.go</text><text x="310" y="228" fill="#8fb9a3">go</text><text x="440" y="228" fill="#c7f9e1">path:auth · content:exec.Command · content:os/exec</text>
+    <text x="30" y="262" fill="#ffbd2e">4</text><text x="70" y="262" fill="#ffbd2e" font-weight="700">25</text><text x="130" y="262" fill="#c7f9e1">app/routes.py</text><text x="310" y="262" fill="#8fb9a3">python</text><text x="440" y="262" fill="#c7f9e1">path:routes · entrypoint:@router.get/post · entrypoint:APIRouter</text>
+    <text x="30" y="296" fill="#22d3ee">5</text><text x="70" y="296" fill="#22d3ee" font-weight="700">12</text><text x="130" y="296" fill="#c7f9e1">src/server.js</text><text x="310" y="296" fill="#8fb9a3">javascript</text><text x="440" y="296" fill="#c7f9e1">entrypoint:app.get/post(</text>
+    <text x="30" y="346" fill="#6b8f7e">-- summary: python 2 · javascript 2 · go 1 | bỏ qua: 2 thư mục (tests/, node_modules/), 1 đuôi lạ (.xyz)</text>
+    <text x="30" y="376" fill="#6b8f7e">-- tầng 4: bandit: unavailable · semgrep: unavailable · gosec: unavailable</text>
+    <text x="30" y="404" fill="#00ff9c" font-size="17">$ █</text>
+  </g>
+</svg>

@@ -1,10 +1,31 @@
-# Security guidance for DeepSeek Harness
+<div align="center">
 
-> Plugin DSH giúp agent rà soát nhanh các mẫu rủi ro bảo mật thường gặp trong **code** hoặc **unified Git diff** do bạn cung cấp.
+<img src="docs/logo.svg" alt="SECURITY_GUIDANCE — plugin bảo mật cho DeepSeek Harness" width="100%">
 
-![Security guidance — banner](docs/banner-hero.svg)
+**Rà soát nhanh rủi ro bảo mật trong code, Git diff và cả project — ngay trong DeepSeek Harness.**
 
-## Mục lục
+`pattern-based` · `read-only` · `không cần API key` · `không có dependency`
+
+[Cài đặt](#cài-vào-deepseek-harness) ·
+[Prompt mẫu](#prompt-mẫu) ·
+[Xếp hạng file](#ưu-tiên-file-cần-quét-security_prioritize_files) ·
+[Rule](#các-rule-hiện-có) ·
+[Giới hạn](#giới-hạn-và-lưu-ý-bảo-mật)
+
+</div>
+
+## Tổng quan nhanh
+
+| Tool | Dùng khi | Input | Đọc file? |
+| --- | --- | --- | :---: |
+| `security_guidance_scan` | Quét một đoạn code hoặc `git diff` | `content` (+ `mode`) | Không |
+| `security_prioritize_files` | Chọn ra file đáng quét nhất trong cả project | `root`, `top_n` | Có, chỉ đọc |
+
+> [!TIP]
+> Kết hợp cả hai: xếp hạng bằng `security_prioritize_files`, rồi quét sâu từng file trong top N bằng `security_guidance_scan`. Xem [prompt mẫu](#prompt-mẫu).
+
+<details>
+<summary><b>Mục lục</b></summary>
 
 - [Plugin này làm gì?](#plugin-này-làm-gì)
 - [Điều kiện sử dụng](#điều-kiện-sử-dụng)
@@ -14,10 +35,13 @@
 - [Cách gọi tool](#cách-gọi-tool)
 - [Kết quả trả về](#kết-quả-trả-về)
 - [Các rule hiện có](#các-rule-hiện-có)
+- [Prompt mẫu](#prompt-mẫu)
 - [Ưu tiên file cần quét: `security_prioritize_files`](#ưu-tiên-file-cần-quét-security_prioritize_files)
 - [Chạy test cho người phát triển](#chạy-test-cho-người-phát-triển)
 - [Giới hạn và lưu ý bảo mật](#giới-hạn-và-lưu-ý-bảo-mật)
 - [Gỡ hoặc cập nhật plugin](#gỡ-hoặc-cập-nhật-plugin)
+
+</details>
 
 ## Plugin này làm gì?
 
@@ -27,6 +51,8 @@
 - snippet đã che bớt chuỗi nằm trong dấu nháy;
 - gợi ý khắc phục cho từng finding;
 - thống kê tổng số finding theo severity.
+
+Tool thứ hai, [`security_prioritize_files`](#ưu-tiên-file-cần-quét-security_prioritize_files), xếp hạng các file của cả project để bạn biết nên quét sâu file nào trước.
 
 Plugin đặc biệt hữu ích khi review thay đổi trước commit/PR: xuất `git diff`, dán vào DSH và yêu cầu agent quét phần code mới thêm.
 
@@ -205,6 +231,9 @@ Khi review, hãy ưu tiên xử lý `critical` trước, sau đó đánh giá c�
 
 ## Các rule hiện có
 
+<details>
+<summary><b>Xem danh sách 8 rule</b></summary>
+
 | Rule ID | Severity | Dấu hiệu được nhận diện |
 | --- | --- | --- |
 | `shell.destructive` | critical | Lệnh phá hủy như `rm -rf`, `mkfs`, `dd if=`, `DROP DATABASE`. |
@@ -216,7 +245,35 @@ Khi review, hãy ưu tiên xử lý `critical` trước, sau đó đánh giá c�
 | `xss.html-injection` | high | Gán HTML qua `innerHTML`, `outerHTML`, `dangerouslySetInnerHTML`. |
 | `path.traversal` | high | Đường dẫn file có khả năng bị ảnh hưởng bởi input không tin cậy. |
 
+</details>
+
 Nguồn rule và remediation nằm tại [scanner.js](scanner.js).
+
+## Prompt mẫu
+
+Dán trực tiếp vào chat DSH (trong worktree của project). Cả ba đều yêu cầu chỉ đọc, không sửa file.
+
+**1. Xếp hạng file rồi quét** (dùng cả `security_prioritize_files` và `security_guidance_scan`):
+
+```text
+Dùng security_prioritize_files để chọn 10 file quan trọng trong thư mục hiện tại, rồi quét từng file bằng security_guidance_scan và báo cáo theo severity. Không sửa file.
+```
+
+**2. Chỉ quét một file** (chỉ `security_guidance_scan`):
+
+```text
+Chỉ dùng security_guidance_scan để quét file <tên file> và báo cáo theo severity. Không sửa file.
+```
+
+**3. Quét git diff** (chỉ `security_guidance_scan`, chế độ `diff`):
+
+```text
+Dùng security_guidance_scan với mode: "diff" để quét git diff dưới đây và báo cáo theo severity. Không sửa file.
+
+<dán output git diff ở đây>
+```
+
+Thay `<tên file>` và phần trong `<...>` bằng giá trị thật. Với prompt 3, lấy diff bằng `git diff --cached` (hoặc `git diff`); `security_guidance_scan` giới hạn 200.000 ký tự mỗi lần gọi nên diff dài hãy chia theo file.
 
 ## Ưu tiên file cần quét: `security_prioritize_files`
 
@@ -258,6 +315,8 @@ File có đuôi không thuộc profile nào không gây lỗi; chúng chỉ đư
 
 ### 4 tầng chấm điểm
 
+![Quy trình 4 tầng của security_prioritize_files](docs/prioritize-pipeline.svg)
+
 1. **Tầng 1 — đường dẫn và tên file (dùng chung mọi ngôn ngữ):** cộng điểm nếu tên file/thư mục chứa từ khóa như `auth`, `token`, `payment`, `admin`, `config`, `api`... Bỏ qua hẳn `tests/`, `node_modules/`, `venv/`, `vendor/`, `dist/`, `*_test.*`, `*.spec.*`, `*.min.js`... (mỗi profile có thể bổ sung). Bảng trọng số là `PATH_WEIGHTS` ở đầu [prioritize.js](prioritize.js); danh sách bỏ qua là `SHARED_IGNORE_DIRS` và `SHARED_IGNORE_GLOBS` ngay bên dưới.
 2. **Tầng 2 — nội dung:** dùng `sensitive_patterns` của profile ứng với đuôi file. Mỗi pattern có `weight` và `max_points` riêng nên file lặp nhiều lần không lấn át. Dòng chú thích (theo `comment_prefixes`) bị bỏ qua; file lớn hơn 1 MB bị bỏ qua.
 3. **Tầng 3 — điểm vào từ request:** dùng `entrypoint_patterns` (route, controller, handler...) và cộng điểm cao vì đó là nơi dữ liệu người dùng đi vào. Ghi lý do dạng `entrypoint:<pattern>`.
@@ -270,7 +329,14 @@ Trọng số tầng 2 và 3 nằm trong từng profile ở [profiles.js](profile
 
 ### Ví dụ output
 
-Kết quả thật từ một thư mục mẫu nhỏ gồm Python, JavaScript và Go, có thêm file trong `tests/`, `node_modules/` và một file `.xyz` (lấy `top_n: 3`, môi trường chưa cài `bandit`, `semgrep`, `gosec`):
+Kết quả thật từ một thư mục mẫu nhỏ gồm Python, JavaScript và Go, có thêm file trong `tests/`, `node_modules/` và một file `.xyz` (môi trường chưa cài `bandit`, `semgrep`, `gosec`). Ảnh dưới đây là top 5:
+
+![Ví dụ kết quả xếp hạng](docs/prioritize-output.svg)
+
+JSON thật của cùng thư mục mẫu khi gọi với `top_n: 3`:
+
+<details>
+<summary><b>Xem JSON</b></summary>
 
 ```json
 {
@@ -337,6 +403,8 @@ Kết quả thật từ một thư mục mẫu nhỏ gồm Python, JavaScript v�
   }
 }
 ```
+
+</details>
 
 - `reasons` cho biết điểm đến từ đâu: `path:*` (tầng 1), `content:*` (tầng 2), `entrypoint:*` (tầng 3), `tool:*` (tầng 4).
 - `summary.languages_detected`: số file theo ngôn ngữ; `summary.skipped`: số file/thư mục bị bỏ qua theo từng lý do; `summary.unavailable`: các tool tầng 4 không khả dụng.
