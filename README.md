@@ -14,6 +14,7 @@
 - [Cách gọi tool](#cách-gọi-tool)
 - [Kết quả trả về](#kết-quả-trả-về)
 - [Các rule hiện có](#các-rule-hiện-có)
+- [Ưu tiên file cần quét: `security_prioritize_files`](#ưu-tiên-file-cần-quét-security_prioritize_files)
 - [Chạy test cho người phát triển](#chạy-test-cho-người-phát-triển)
 - [Giới hạn và lưu ý bảo mật](#giới-hạn-và-lưu-ý-bảo-mật)
 - [Gỡ hoặc cập nhật plugin](#gỡ-hoặc-cập-nhật-plugin)
@@ -81,7 +82,7 @@ Nếu agent nói không có tool này:
 
 ![Quy trình quét bảo mật trong DeepSeek Harness](docs/deepseek-harness-security-flow.svg)
 
-Plugin cố ý **không nhận đường dẫn để tự đọc project**. Bạn tạo/copy nội dung muốn kiểm tra rồi dán vào chat DSH. Thiết kế này giúp giới hạn phạm vi dữ liệu và tránh đọc file hoặc chạy code ngoài ý muốn.
+Tool `security_guidance_scan` cố ý **không nhận đường dẫn để tự đọc project**. (Tool [`security_prioritize_files`](#ưu-tiên-file-cần-quét-security_prioritize_files) là ngoại lệ có chủ đích: nó nhận thư mục `root` và chỉ đọc file để xếp hạng.) Bạn tạo/copy nội dung muốn kiểm tra rồi dán vào chat DSH. Thiết kế này giúp giới hạn phạm vi dữ liệu và tránh đọc file hoặc chạy code ngoài ý muốn.
 
 ### Cách 1 — Quét staged changes trước khi commit (khuyến nghị)
 
@@ -217,6 +218,172 @@ Khi review, hãy ưu tiên xử lý `critical` trước, sau đó đánh giá c�
 
 Nguồn rule và remediation nằm tại [scanner.js](scanner.js).
 
+## Ưu tiên file cần quét: `security_prioritize_files`
+
+Với một project lớn, dán từng file vào `security_guidance_scan` là không thực tế. Tool `security_prioritize_files` nhận một thư mục project, chấm điểm từng file theo mức độ nhạy cảm về bảo mật rồi trả về **top N file** để bạn chỉ quét sâu những file quan trọng. Tool **chỉ đọc file**, không ghi, không sửa và không chạy code của project.
+
+### Tham số input
+
+| Tham số | Bắt buộc | Mặc định | Ý nghĩa |
+| --- | :---: | --- | --- |
+| `root` | Có | — | Thư mục project cần xếp hạng. Mọi file phải nằm trong `root` sau khi `resolve()`. |
+| `top_n` | Không | `20` | Số file trả về (số nguyên 1–500). |
+| `languages` | Không | tự phát hiện theo đuôi file | Danh sách ngôn ngữ cần xét, ví dụ `["python"]`. Chỉ ngôn ngữ có profile mới được xét; chấp nhận alias như `typescript`, `kotlin`. |
+| `extensions` | Không | đuôi file của các profile | Ghi đè danh sách đuôi file cần xét, ví dụ `[".py", ".go"]`. |
+
+Tool này chỉ dùng được trong giao diện **DeepSeek Harness** (như `security_guidance_scan`), không có CLI độc lập. Trong một session DSH mới, nhờ agent gọi tool, ví dụ:
+
+> Dùng `security_prioritize_files` với `root` là thư mục project, `top_n: 10`, rồi cho biết file nào nên quét sâu trước.
+
+Payload tương ứng:
+
+```json
+{ "root": "<đường dẫn thư mục project>", "top_n": 10, "languages": ["python", "javascript"] }
+```
+
+### Ngôn ngữ hỗ trợ sẵn
+
+| Ngôn ngữ | Đuôi file | Tool tầng 4 |
+| --- | --- | --- |
+| Python | `.py` | `bandit` |
+| JavaScript / TypeScript | `.js` `.jsx` `.ts` `.tsx` `.mjs` | `semgrep` |
+| Java / Kotlin | `.java` `.kt` | `semgrep` |
+| Go | `.go` | `gosec` |
+| PHP | `.php` | `semgrep` |
+| Ruby | `.rb` | `brakeman` |
+| C# | `.cs` | `semgrep` |
+| Shell | `.sh` | `shellcheck` |
+
+File có đuôi không thuộc profile nào không gây lỗi; chúng chỉ được đếm trong `summary.unknown_extensions`.
+
+### 4 tầng chấm điểm
+
+1. **Tầng 1 — đường dẫn và tên file (dùng chung mọi ngôn ngữ):** cộng điểm nếu tên file/thư mục chứa từ khóa như `auth`, `token`, `payment`, `admin`, `config`, `api`... Bỏ qua hẳn `tests/`, `node_modules/`, `venv/`, `vendor/`, `dist/`, `*_test.*`, `*.spec.*`, `*.min.js`... (mỗi profile có thể bổ sung). Bảng trọng số là `PATH_WEIGHTS` ở đầu [prioritize.js](prioritize.js); danh sách bỏ qua là `SHARED_IGNORE_DIRS` và `SHARED_IGNORE_GLOBS` ngay bên dưới.
+2. **Tầng 2 — nội dung:** dùng `sensitive_patterns` của profile ứng với đuôi file. Mỗi pattern có `weight` và `max_points` riêng nên file lặp nhiều lần không lấn át. Dòng chú thích (theo `comment_prefixes`) bị bỏ qua; file lớn hơn 1 MB bị bỏ qua.
+3. **Tầng 3 — điểm vào từ request:** dùng `entrypoint_patterns` (route, controller, handler...) và cộng điểm cao vì đó là nơi dữ liệu người dùng đi vào. Ghi lý do dạng `entrypoint:<pattern>`.
+4. **Tầng 4 — luồng dữ liệu qua tool ngoài:** plugin không tự phân tích luồng dữ liệu. Nếu tool của ngôn ngữ (xem bảng trên) có trong `PATH`, plugin chạy nó **một lần** trên `root` (tham số dạng list, không dùng shell, timeout 60 giây), đọc JSON và cộng điểm cho file có issue theo severity.
+
+Trọng số tầng 2 và 3 nằm trong từng profile ở [profiles.js](profiles.js).
+
+> [!NOTE]
+> Tầng 4 phụ thuộc tool ngoài mà plugin không cài giúp bạn. Nếu tool không có, tầng này bị bỏ qua cho ngôn ngữ đó, tool vẫn trả kết quả từ tầng 1–3 và ghi `<tool>: unavailable` vào `summary.unavailable`. Nếu tool chạy lỗi, hết thời gian hoặc trả JSON không đọc được, plugin ghi `<tool>: failed (...)` và tiếp tục. Lưu ý `semgrep` với `--config auto` có thể tải rule từ registry của Semgrep qua mạng; hãy đổi `command` trong profile nếu không muốn điều đó.
+
+### Ví dụ output
+
+Kết quả thật từ một thư mục mẫu nhỏ gồm Python, JavaScript và Go, có thêm file trong `tests/`, `node_modules/` và một file `.xyz` (lấy `top_n: 3`, môi trường chưa cài `bandit`, `semgrep`, `gosec`):
+
+```json
+{
+  "files": [
+    {
+      "path": "app/auth.py",
+      "language": "python",
+      "score": 38,
+      "reasons": [
+        "path:auth",
+        "content:subprocess x3",
+        "content:os.system"
+      ]
+    },
+    {
+      "path": "src/auth.js",
+      "language": "javascript",
+      "score": 34,
+      "reasons": [
+        "path:auth",
+        "content:child_process",
+        "content:execSync x2"
+      ]
+    },
+    {
+      "path": "cmd/auth.go",
+      "language": "go",
+      "score": 26,
+      "reasons": [
+        "path:auth",
+        "content:exec.Command",
+        "content:os/exec"
+      ]
+    }
+  ],
+  "summary": {
+    "root_scanned": true,
+    "languages_detected": {
+      "python": 2,
+      "go": 1,
+      "javascript": 2
+    },
+    "files_considered": 5,
+    "files_scored": 5,
+    "skipped": {
+      "ignored": 0,
+      "ignored_dirs": 2,
+      "too_large": 0,
+      "unreadable": 0,
+      "symlink_outside_root": 0,
+      "excluded_by_filter": 0,
+      "unknown_extension": 1
+    },
+    "unknown_extensions": {
+      ".xyz": 1
+    },
+    "unavailable": [
+      "bandit: unavailable",
+      "semgrep: unavailable",
+      "gosec: unavailable"
+    ],
+    "errors": [],
+    "truncated": false
+  }
+}
+```
+
+- `reasons` cho biết điểm đến từ đâu: `path:*` (tầng 1), `content:*` (tầng 2), `entrypoint:*` (tầng 3), `tool:*` (tầng 4).
+- `summary.languages_detected`: số file theo ngôn ngữ; `summary.skipped`: số file/thư mục bị bỏ qua theo từng lý do; `summary.unavailable`: các tool tầng 4 không khả dụng.
+- Chỉ file có `score > 0` được xếp hạng.
+
+### Thêm một ngôn ngữ mới
+
+Thêm một object vào mảng `PROFILES` trong [profiles.js](profiles.js); không cần sửa logic chấm điểm. Ví dụ Rust:
+
+```js
+{
+  name: 'rust',
+  aliases: ['rs'],                       // tùy chọn: tên khác dùng cho tham số languages
+  extensions: ['.rs'],
+  comment_prefixes: ['//'],
+  ignore_dirs: ['target'],
+  ignore_globs: ['*_generated.rs'],
+  sensitive_patterns: [                  // pattern là chuỗi regex; label tùy chọn (mặc định = pattern)
+    { pattern: 'Command::new', weight: 8, max_points: 16 },
+    { pattern: '\\bunsafe\\b', weight: 4, max_points: 8, label: 'unsafe' }
+  ],
+  entrypoint_patterns: [                 // path_regex tùy chọn: chỉ áp dụng cho đường dẫn khớp
+    { pattern: '#\\[(?:get|post)\\(', weight: 12, label: '#[get/post]' }
+  ],
+  external_tool: {                       // tùy chọn; bỏ trường này nếu không có tool
+    name: 'cargo-audit',
+    command: ['cargo-audit', 'audit', '--json'],   // {root} và {files} được thay thế
+    ok_exit_codes: [0],
+    results_path: 'items',               // đường dẫn (dấu chấm) tới mảng issue trong JSON; '' = chính JSON
+    file_field: 'file',
+    severity_field: 'severity',
+    severity_points: { HIGH: 12, MEDIUM: 6 },
+    max_points: 20
+  }
+}
+```
+
+Tính mở rộng được kiểm thử bằng một profile `.rs` chỉ gồm dữ liệu cấu hình (xem [tests/prioritize.test.js](tests/prioritize.test.js)).
+
+### Hạn chế
+
+- Dựa trên heuristic và regex, nên có thể **bỏ sót** file quan trọng hoặc **báo nhầm** (ví dụ từ khóa `auth` khớp cả `author`).
+- Chỉ xếp hạng file để bạn ưu tiên review; không kiểm tra dependency/CVE hay cấu hình triển khai (Docker, CI, hạ tầng).
+- Chất lượng phụ thuộc vào độ đầy đủ của profile từng ngôn ngữ; ngôn ngữ chưa có profile không được xếp hạng.
+- Tầng 4 phụ thuộc tool ngoài (xem ghi chú ở trên).
+- Không đi theo symlink trỏ ra ngoài `root` và không đi vào thư mục symlink; bỏ qua file lớn hơn 1 MB hoặc không phải UTF-8 (được ghi vào `summary.skipped` và `summary.errors`).
+
 ## Chạy test cho người phát triển
 
 Từ thư mục plugin:
@@ -225,11 +392,11 @@ Từ thư mục plugin:
 npm test
 ```
 
-Bộ test hiện kiểm tra đăng ký Host tool, các finding tiêu biểu, chế độ `diff`, input sạch và các ràng buộc input. Test dùng Node.js built-in test runner, không cần cài package bổ sung.
+Bộ test hiện kiểm tra đăng ký Host tool, các finding tiêu biểu, chế độ `diff`, input sạch, các ràng buộc input, và tool `security_prioritize_files` (4 tầng, thư mục đa ngôn ngữ, symlink ra ngoài `root`, tool ngoài không có, profile tùy biến). Test dùng Node.js built-in test runner, không cần cài package bổ sung.
 
 ## Giới hạn và lưu ý bảo mật
 
-Plugin chỉ xử lý dữ liệu trong `content`:
+`security_guidance_scan` chỉ xử lý dữ liệu trong `content` (riêng `security_prioritize_files` có đọc file trong `root`, xem phần trên):
 
 - **Không** mở file dựa trên `filename`.
 - **Không** quét tự động cả workspace/project.

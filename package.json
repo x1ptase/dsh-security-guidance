@@ -7,10 +7,12 @@
   "exports": {
     ".": "./index.js",
     "./scanner": "./scanner.js",
+    "./prioritize": "./prioritize.js",
+    "./profiles": "./profiles.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "scripts": { "test": "node --test" },
-  "files": ["index.js", "scanner.js", "cordis.patch.yml", "locale", "docs", "icon.svg", "tests", "acceptance.json", "creator.manifest.json"],
+  "files": ["index.js", "scanner.js", "prioritize.js", "profiles.js", "cordis.patch.yml", "locale", "docs", "icon.svg", "tests", "acceptance.json", "creator.manifest.json"],
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
 }
