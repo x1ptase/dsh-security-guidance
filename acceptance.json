@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "scopeConfirmed": true,
+  "criteria": [
+    { "id": "work-outcome", "required": true, "status": "passed", "evidence": "npm test: 6 passed, 0 failed; node --check index.js and scanner.js passed; npm pack --dry-run listed all 14 bundle files." },
+    { "id": "runtime-integration", "required": true, "status": "unverified", "evidence": "Not installed per requested scope. Live Host registration and tool invocation remain unverified." }
+  ]
+}

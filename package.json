@@ -1,0 +1,16 @@
+{
+  "name": "@local/dsh-security-guidance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pattern-based security guidance for code and diffs.",
+  "exports": {
+    ".": "./index.js",
+    "./scanner": "./scanner.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "scripts": { "test": "node --test" },
+  "files": ["index.js", "scanner.js", "cordis.patch.yml", "locale", "docs", "icon.svg", "tests", "acceptance.json", "creator.manifest.json"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

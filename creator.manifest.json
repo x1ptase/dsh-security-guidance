@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "security-guidance",
+  "kind": "plugin",
+  "templateKind": "host",
+  "template": { "source": "manual", "version": "0.1.0" },
+  "files": [],
+  "dependencies": [],
+  "installation": null
+}
